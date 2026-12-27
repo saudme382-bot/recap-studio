@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: data: https://generativelanguage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Turn manga, manhwa and manhua pages into a Hindi explanation video in your own voice.">
+<title>Recap Studio Hindi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Recap Studio</h1>
+    <p>Comic pages in any language go in. A Hindi explanation video for YouTube comes out.</p>
+  </div>
+  <div class="head-actions">
+    <button type="button" class="quiet" id="keyToggle" aria-expanded="false">Google key</button>
+    <button type="button" class="quiet" id="newProject">New chapter</button>
+  </div>
+</header>
+
+<section class="panel key" id="keyPanel" hidden>
+  <h2>Your free Google key</h2>
+  <p>Google's AI reads the pages and speaks the Hindi. Make a key at
+    <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>
+    and paste it here. It stays in this browser and is sent only to Google.</p>
+  <form id="keyForm" class="row">
+    <input type="password" id="key" autocomplete="off" placeholder="Paste your key" aria-label="Google API key">
+    <button type="submit">Save key</button>
+    <button type="button" class="link" id="keyRemove">Remove key</button>
+  </form>
+  <p class="msg" id="keyMsg" role="status"></p>
+  <p class="hint">You must be 18 or older. On the free plan Google may use and review what you send.
+    In the EU, UK and Switzerland, Google requires a paid key.</p>
+</section>
+
+<main>
+  <section class="panel pages">
+    <h2><b>1</b> Chapter pages</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="pageInput" multiple accept="image/*,.zip,.cbz,.pdf">
+      <strong>Drop pages here or tap to choose</strong>
+      <span>JPG, PNG, WEBP, PDF, ZIP or CBZ, in any language</span>
+    </label>
+    <p class="msg" id="pageMsg" role="status"></p>
+    <ol class="sheet" id="sheet"></ol>
+  </section>
+
+  <section class="panel voice">
+    <h2><b>2</b> Narrator</h2>
+    <label class="field">Who speaks?<select id="narrator">
+      <option value="mine">My own voice</option>
+      <option value="Charon">Google voice: Charon (deep, clear)</option>
+      <option value="Puck">Google voice: Puck (upbeat)</option>
+      <option value="Fenrir">Google voice: Fenrir (excited)</option>
+      <option value="Kore">Google voice: Kore (firm)</option>
+      <option value="Leda">Google voice: Leda (youthful)</option>
+      <option value="Aoede">Google voice: Aoede (light)</option>
+    </select></label>
+
+    <div id="ownVoice">
+      <div id="voiceReady" hidden>
+        <p class="ready">Your voice is ready. It is remembered in this browser.</p>
+        <button type="button" class="link" id="voiceDelete">Delete my voice</button>
+      </div>
+      <div id="voiceSetup">
+        <p class="hint">You do this once. Record both in the same quiet room, on the same microphone.</p>
+        <div class="balloon">
+          <label class="field">A. Read this for about 15 seconds<select id="sampleLang">
+            <option value="en">English</option><option value="hi">हिन्दी</option>
+            <option value="roman">Hindi in English letters</option><option value="bn">বাংলা</option>
+          </select></label>
+          <blockquote id="sampleText"></blockquote>
+          <div class="row">
+            <button type="button" class="record" id="recSample">Record sample</button>
+            <label class="filebtn">Upload audio<input type="file" id="upSample" accept="audio/*,video/*"></label>
+          </div>
+          <p class="msg" id="sampleMsg" role="status"></p>
+        </div>
+        <div class="balloon">
+          <label class="field">B. Then read Google's permission sentence exactly<select id="consentLang">
+            <option value="en-US">English</option><option value="hi-IN">हिन्दी</option><option value="bn-IN">বাংলা</option>
+          </select></label>
+          <blockquote id="consentText"></blockquote>
+          <div class="row">
+            <button type="button" class="record" id="recConsent">Record permission</button>
+            <label class="filebtn">Upload audio<input type="file" id="upConsent" accept="audio/*,video/*"></label>
+          </div>
+          <p class="msg" id="consentMsg" role="status"></p>
+        </div>
+        <button type="button" id="createVoice">Create my voice</button>
+      </div>
+    </div>
+    <div class="row previewrow">
+      <button type="button" class="quiet" id="preview">Hear it in Hindi</button>
+      <audio id="player" controls hidden></audio>
+    </div>
+    <p class="msg" id="voiceMsg" role="status"></p>
+  </section>
+
+  <section class="panel options">
+    <h2><b>3</b> Video details</h2>
+    <div class="fields">
+      <label>Series name<input id="series" maxlength="80" placeholder="Name of the comic"></label>
+      <label>Chapter<input id="chapter" maxlength="12" inputmode="decimal" placeholder="12"></label>
+      <label>Type of comic<select id="kind">
+        <option value="auto">Detect for me</option>
+        <option value="manga">Manga (read right to left)</option>
+        <option value="webtoon">Manhwa or manhua (vertical scroll)</option>
+      </select></label>
+      <label>Storytelling<select id="style">
+        <option value="dramatic">Dramatic recap</option>
+        <option value="calm">Calm and clear</option>
+        <option value="funny">Light and funny</option>
+        <option value="analysis">Recap with analysis</option>
+      </select></label>
+      <label>Shape<select id="format">
+        <option value="landscape">YouTube 1080p</option>
+        <option value="landscape720">YouTube 720p (faster, for phones)</option>
+        <option value="shorts">Vertical (Shorts if under 3 minutes)</option>
+      </select></label>
+      <label>Speaking pace<select id="pace">
+        <option value="normal">Normal</option><option value="brisk">Fast</option><option value="slow">Slow</option>
+      </select></label>
+    </div>
+    <label class="check"><input type="checkbox" id="captions" checked> Show Hindi captions on the video</label>
+    <label class="check"><input type="checkbox" id="outro" checked> End with a thank-you screen that asks viewers to subscribe</label>
+    <label class="music">Background music (optional, only music you are allowed to use)
+      <input type="file" id="musicInput" accept="audio/*"></label>
+  </section>
+
+  <section class="go">
+    <button type="button" id="make" class="primary">Make my video</button>
+    <label class="check"><input type="checkbox" id="review"> Let me check the script first</label>
+    <p class="msg" id="goMsg" role="alert"></p>
+  </section>
+</main>
+
+<section class="panel progress" id="progress" hidden aria-live="polite">
+  <p id="progressText"></p>
+  <div class="bar"><i id="progressBar"></i></div>
+  <p class="hint">Keep this tab open until it finishes.</p>
+  <button type="button" class="quiet" id="stop">Stop</button>
+</section>
+
+<section class="panel results" id="results" hidden>
+  <h2>Ready for YouTube</h2>
+  <video id="video" controls playsinline></video>
+  <div class="row"><a class="button primary" id="zip">Download everything</a><a class="button" id="mp4">Video only</a></div>
+  <p class="hint">Download now. The finished video is not kept if you close this page.</p>
+  <h3>Thumbnails</h3>
+  <p class="hint">Tap one to download it.</p>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="copyblock"><h3>Title</h3><button type="button" class="quiet" data-copy="outTitle">Copy title</button>
+    <p id="outTitle"></p><ul id="otherTitles"></ul></div>
+  <div class="copyblock"><h3>Description</h3><button type="button" class="quiet" data-copy="outDesc">Copy description</button>
+    <pre id="outDesc"></pre></div>
+  <div class="copyblock"><h3>Tags</h3><button type="button" class="quiet" data-copy="outTags">Copy tags</button>
+    <p id="outTags"></p></div>
+  <p class="hint">The artwork belongs to its publisher. A recap can still get a copyright claim, so add your own
+    opinions to the script and watch the whole video before you upload.</p>
+</section>
+
+<section class="panel editor" id="editor" hidden>
+  <h2>Script</h2>
+  <p class="msg" id="note" role="status"></p>
+  <p class="hint">Each box is what is said while that panel is on screen. An empty box leaves the panel out.</p>
+  <details><summary>Paste a whole script instead</summary>
+    <textarea id="paste" rows="6" placeholder="Paste a Hindi script. It will be spread across the panels in order."></textarea>
+    <button type="button" id="pasteBtn">Spread across panels</button>
+  </details>
+  <ol class="scenes" id="scenes"></ol>
+  <div class="fields wide">
+    <label>Video title<input id="eTitle" maxlength="100"></label>
+    <label>Words on the thumbnail<input id="eThumb" maxlength="60"></label>
+    <label class="full">Description<textarea id="eDesc" rows="5"></textarea></label>
+    <label class="full">Tags, separated by commas<input id="eTags"></label>
+    <label class="full">Last line, spoken over the end screen<input id="eOutro" maxlength="300"></label>
+  </div>
+  <div class="row">
+    <button type="button" id="renderBtn" class="primary">Make video from this script</button>
+    <button type="button" id="rewrite" class="quiet">Write the script again</button>
+  </div>
+  <p class="msg" id="renderMsg" role="alert"></p>
+</section>
+
+<footer>
+  <p>Your pages and recordings are not stored on this website. Only clone your own voice.
+    Libraries: Mediabunny, pdf.js, JSZip. Fonts: Anton, Noto Sans.</p>
+</footer>
+
+<noscript><p>This site needs JavaScript.</p></noscript>
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
